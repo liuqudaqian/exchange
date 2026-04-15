@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>外汇收益系统 · 稳定版</title>
+
+<style>
+*{
+    box-sizing:border-box;
+}
+
+body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto;
+    background:#f5f7fb;
+    display:flex;
+    justify-content:center;
+}
+
+.app{
+    width:390px;
+    min-height:100vh;
+    background:#f5f7fb;
+    padding:15px;
+}
+
+.card{
+    background:#fff;
+    border-radius:18px;
+    padding:14px;
+    margin-bottom:15px;
+    box-shadow:0 8px 20px rgba(0,0,0,0.06);
+}
+
+.title{
+    font-size:13px;
+    color:#888;
+    margin-bottom:6px;
+}
+
+.big{
+    font-size:22px;
+    font-weight:bold;
+}
+
+.super-big{
+    font-size:34px;
+    font-weight:bold;
+}
+
+input{
+    width:100%;
+    padding:10px;
+    border-radius:10px;
+    border:1px solid #e0e3ea;
+    font-size:14px;
+}
+
+input[type="date"]{
+    min-width:0;
+}
+
+.row{
+    display:flex;
+    gap:10px;
+}
+.row div{
+    flex:1;
+}
+
+label{
+    font-size:12px;
+    color:#666;
+}
+
+.item{
+    display:flex;
+    justify-content:space-between;
+    margin-top:8px;
+    font-size:14px;
+}
+
+.highlight{
+    background:#f7f9fc;
+    padding:12px;
+    border-radius:12px;
+    margin-top:10px;
+}
+
+.red{color:#e53935;}
+.green{color:#2e7d32;}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+<!-- 投资本金 -->
+<div class="card">
+    <div class="title">投资本金</div>
+    <input id="principal" class="super-big red" type="number" value="100000">
+</div>
+
+<!-- 核心数据 -->
+<div class="card">
+
+    <div class="row">
+        <div>
+            <div class="title">本币盈利</div>
+            <div id="rmbProfit" class="big">0.00</div>
+        </div>
+        <div>
+            <div class="title">投资天数</div>
+            <div id="daysTop" class="big">0</div>
+        </div>
+    </div>
+
+    <div class="row" style="margin-top:10px;">
+        <div>
+            <div class="title">年化收益</div>
+            <div id="annual" class="big">0%</div>
+        </div>
+        <div>
+            <div class="title">当前汇率</div>
+            <input id="currentRate" type="number" step="0.0001">
+        </div>
+    </div>
+
+</div>
+
+<!-- 交易 -->
+<div class="card">
+    <div class="title">交易信息</div>
+
+    <div class="row">
+        <div>
+            <label>买入日期</label>
+            <input type="date" id="buyDate">
+        </div>
+        <div>
+            <label>卖出日期</label>
+            <input type="date" id="sellDate">
+        </div>
+    </div>
+
+    <div class="row" style="margin-top:10px;">
+        <div>
+            <label>买入汇率</label>
+            <input type="number" step="0.0001" id="buyRate">
+        </div>
+        <div>
+            <label>卖出汇率</label>
+            <input type="number" step="0.0001" id="sellRate">
+        </div>
+    </div>
+</div>
+
+<!-- 分析 -->
+<div class="card">
+    <div class="title">收益分析</div>
+
+    <div class="highlight">
+
+        <div class="item">间隔天数 <span id="days">0</span></div>
+        <div class="item">买卖差价 <span id="spread">0</span></div>
+        <div class="item">外汇盈亏 <span id="fxProfit">0</span></div>
+        <div class="item">每日收益 <span id="daily">0</span></div>
+        <div class="item">万元日收益 <span id="per10k">0</span></div>
+
+        <div class="item">市场收益 <span>12%</span></div>
+        <div class="item">超越市场 <span id="multiple">0</span></div>
+
+    </div>
+</div>
+
+</div>
+
+<script>
+
+// 设置今天日期
+const today = new Date();
+const yyyy = today.getFullYear();
+const mm = String(today.getMonth() + 1).padStart(2, '0');
+const dd = String(today.getDate()).padStart(2, '0');
+const todayStr = `${yyyy}-${mm}-${dd}`;
+document.getElementById("buyDate").value = todayStr;
+
+const inputs = document.querySelectorAll("input");
+inputs.forEach(i=>i.addEventListener("input",calc));
+
+function calc(){
+
+let principal = parseFloat(principalEl.value)||0;
+let buyRate = parseFloat(buyRateEl.value)||0;
+let sellRate = parseFloat(sellRateEl.value)||0;
+let currentRate = parseFloat(currentRateEl.value)||0;
+
+let buyDate = new Date(buyDateEl.value);
+let sellDate = new Date(sellDateEl.value);
+
+let days = (sellDate - buyDate)/(1000*60*60*24);
+days = days>0 ? days : 0;
+
+let spread = buyRate - sellRate;
+let fxProfit = principal * spread;
+let rmbProfit = currentRate ? fxProfit / currentRate : 0;
+let daily = days ? rmbProfit / days : 0;
+let per10k = principal ? (daily * 10000 / principal) : 0;
+let annual = principal ? (daily * 365 / principal) : 0;
+let multiple = annual / 0.12;
+
+daysEl.innerText = days.toFixed(0);
+daysTop.innerText = days.toFixed(0);
+spreadEl.innerText = spread.toFixed(4);
+fxProfitEl.innerText = fxProfit.toFixed(2);
+rmbProfitEl.innerText = rmbProfit.toFixed(2);
+dailyEl.innerText = daily.toFixed(2);
+per10kEl.innerText = per10k.toFixed(2);
+annualEl.innerText = (annual*100).toFixed(1)+"%";
+multipleEl.innerText = multiple.toFixed(1)+"x";
+
+fxProfitEl.className = fxProfit>=0 ? "red":"green";
+}
+
+const principalEl = document.getElementById("principal");
+const buyRateEl = document.getElementById("buyRate");
+const sellRateEl = document.getElementById("sellRate");
+const currentRateEl = document.getElementById("currentRate");
+const buyDateEl = document.getElementById("buyDate");
+const sellDateEl = document.getElementById("sellDate");
+
+const daysEl = document.getElementById("days");
+const daysTop = document.getElementById("daysTop");
+const spreadEl = document.getElementById("spread");
+const fxProfitEl = document.getElementById("fxProfit");
+const rmbProfitEl = document.getElementById("rmbProfit");
+const dailyEl = document.getElementById("daily");
+const per10kEl = document.getElementById("per10k");
+const annualEl = document.getElementById("annual");
+const multipleEl = document.getElementById("multiple");
+
+// 初始计算一次
+calc();
+
+</script>
+
+</body>
+</html>
